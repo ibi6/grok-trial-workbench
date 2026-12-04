@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grok $0 Trial 工作台</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121824;
+      --panel-2: #182030;
+      --border: #253047;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 0.2px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px; font-size: 12px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.ok { color: #34d399; border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.1); }
+    .badge.run { color: #60a5fa; border-color: rgba(59,130,246,0.4); background: rgba(59,130,246,0.12); }
+    .badge.err { color: #f87171; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.12); }
+    .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(420px, 520px) 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .col { display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .tabs {
+      display: inline-flex; background: var(--bg); padding: 3px;
+      border-radius: 8px; border: 1px solid var(--border); gap: 2px;
+    }
+    .tab {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+    .tab.active { background: var(--panel-2); color: var(--text); font-weight: 500; }
+
+    label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+    input[type="text"], input[type="password"], input[type="number"], textarea, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    textarea { font-family: var(--mono); resize: vertical; min-height: 86px; line-height: 1.45; }
+    input:focus, textarea:focus { border-color: var(--primary); }
+    input::placeholder, textarea::placeholder { color: #475569; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-10 { margin-top: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { border-color: #475569; background: #202b40; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.5); color: #34d399; }
+    .btn-success:hover:not(:disabled) { background: rgba(16,185,129,0.25); }
+    .btn-danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.5); color: #f87171; }
+    .btn-danger:hover:not(:disabled) { background: rgba(239,68,68,0.25); }
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; }
+
+    .actions-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .actions-bar .full { grid-column: span 2; }
+
+    .preview-list {
+      margin-top: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg);
+    }
+    .preview-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 10px; border-bottom: 1px solid #1a2234; font-size: 12px; cursor: pointer;
+    }
+    .preview-item:last-child { border-bottom: 0; }
+    .preview-item:hover { background: #131b2b; }
+    .preview-item.selected { background: rgba(59,130,246,0.15); border-left: 3px solid var(--primary); }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+
+    .console {
+      background: #070a10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      height: 430px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .log-ok { color: #34d399; }
+    .log-err { color: #f87171; }
+    .log-warn { color: #fbbf24; }
+    .log-sys { color: #60a5fa; }
+
+    .success-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .succ-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+    .succ-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .hidden { display: none !important; }
+
+    .proxy-res {
+      margin-top: 8px; max-height: 110px; overflow-y: auto;
+      font-size: 11.5px; font-family: var(--mono);
+      background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px;
+    }
+    .hint { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+
+    dialog {
+      background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 18px; max-width: 420px; width: 92%;
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.65); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Grok $0 Trial 工作台</h1>
+      <span id="status-badge" class="badge">空闲</span>
+    </div>
+    <div class="stats">
+      <span class="badge">账号: <strong id="cnt-accts">0</strong></span>
+      <span class="badge">卡池: <strong id="cnt-cards">0</strong></span>
+      <span class="badge">代理: <strong id="cnt-proxies">0</strong></span>
+      <button class="btn btn-sm" onclick="saveLists()">保存列表到本地</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 左栏：配置 -->
+    <section class="col">
+      <!-- 1. 账号配置 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">1. 账号凭据（SSO）</span>
+          <div class="tabs" id="acct-tabs">
+            <button class="tab active" data-mode="single" onclick="setAcctMode('single')">单号 SSO</button>
+            <button class="tab" data-mode="batch" onclick="setAcctMode('batch')">批量台账</button>
+          </div>
+        </div>
+
+        <div id="acct-single-pane">
+          <label>SSO JWT 串</label>
+          <div class="row">
+            <input id="sso-input" type="password" placeholder="eyJ..." />
+            <button class="btn btn-sm" onclick="toggleVis('sso-input', this)">显示</button>
+          </div>
+          <div class="hint">仅在本地发送给 grok.com，不会上传到任何第三方。</div>
+        </div>
+
+        <div id="acct-batch-pane" class="hidden">
+          <label>台账文本（每行一个，支持 邮箱----密码----sso----uid 或纯 sso）</label>
+          <textarea id="accounts-text" placeholder="user@example.com----pass----eyJ...----uid"></textarea>
+          <div class="grid-2 mt-8">
+            <div>
+              <label>起始序号 (--start，从 0 起)</label>
+              <input id="batch-start" type="number" min="0" value="0" />
+            </div>
+            <div>
+              <label>本轮最多试几个 (--max-tries)</label>
+              <div class="row">
+                <input id="batch-max" type="number" min="1" value="10" />
+                <button class="btn btn-sm" type="button" onclick="setMaxTriesAll()" title="按当前台账行数全部验证">全部</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 卡与账单信息 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">2. 银行卡与账单地址</span>
+          <div class="tabs" id="card-tabs">
+            <button class="tab active" data-mode="form" onclick="setCardMode('form')">单卡表单</button>
+            <button class="tab" data-mode="pool" onclick="setCardMode('pool')">卡池文本</button>
+          </div>
+        </div>
+
+        <div id="card-form-pane">
+          <div class="grid-3">
+            <div style="grid-column: span 2;">
+              <label>卡号</label>
+              <input id="cf-card" type="text" placeholder="请输入 13-19 位卡号" />
+            </div>
+            <div>
+              <label>有效期 (MM/YY)</label>
+              <input id="cf-exp" type="text" placeholder="例如 07/31" />
+            </div>
+          </div>
+          <div class="grid-3 mt-8">
+            <div>
+              <label>CVC / CVV</label>
+              <input id="cf-cvc" type="text" placeholder="3-4位" />
+            </div>
+            <div style="grid-column: span 2;">
+              <label>持卡人姓名</label>
+              <input id="cf-name" type="text" placeholder="例如 ZHANG SAN" />
+            </div>
+          </div>
+          <div class="row mt-8" style="justify-content: space-between; align-items: center;">
+            <span class="muted" style="font-size:12px;">美国免税州地址预设（已自动填入）：</span>
+            <div class="row">
+              <select id="tax-free-preset" style="width:auto; padding:4px 8px; font-size:12px;" onchange="applyTaxFreePreset()">
+                <option value="OR">OR 俄勒冈 (Portland 97209)</option>
+                <option value="DE">DE 特拉华 (Wilmington 19801)</option>
+                <option value="MT">MT 蒙大拿 (Billings 59101)</option>
+                <option value="NH">NH 新罕布什尔 (Manchester 03101)</option>
+                <option value="AK">AK 阿拉斯加 (Anchorage 99501)</option>
+              </select>
+              <button class="btn btn-sm" type="button" onclick="applyTaxFreePreset()">重新填入</button>
+            </div>
+          </div>
+          <div class="grid-3 mt-8">
+            <div>
+              <label>国家代码</label>
+              <input id="cf-country" type="text" value="US" />
+            </div>
+            <div>
+              <label>州/省 (State)</label>
+              <input id="cf-state" type="text" value="OR" />
+            </div>
+            <div>
+              <label>邮编 (ZIP)</label>
+              <input id="cf-zip" type="text" value="97209" />
+            </div>
+          </div>
+          <div class="grid-2 mt-8">
+            <div>
+              <label>城市 (City)</label>
+              <input id="cf-city" type="text" value="Portland" />
+            </div>
+            <div>
+              <label>街道地址 (Line1)</label>
+              <input id="cf-line1" type="text" value="1120 NW Couch St" />
+            </div>
+          </div>
+          <label class="row mt-8" style="cursor:pointer;">
+            <input id="cf-no-addr" type="checkbox" style="width:auto;" />
+            <span>不传账单地址 (--no-address，仅复现 ADDRESS_REQUIRED 用)</span>
+          </label>
+        </div>
+
+        <div id="card-pool-pane" class="hidden">
+          <label>卡池文本（卡号----月----年----CVV----姓名----地址1----城市----州----邮编，支持 | , : 或 key=value）</label>
+          <textarea id="cards-text" placeholder="4111111111111111----07----31----123----ZHANG SAN----6540 Bancroft Ave----Oakland----CA----94605" oninput="debouncedPreviewCards()"></textarea>
+          <div class="row mt-8" style="justify-content: space-between;">
+            <div class="row">
+              <label style="margin:0;">当前使用第几张 (--card-index):</label>
+              <input id="card-index" type="number" min="0" value="0" style="width:76px;" onchange="renderCardPreview()" />
+            </div>
+            <button class="btn btn-sm" onclick="refreshCardPreview()">解析预览</button>
+          </div>
+          <div id="card-preview-list" class="preview-list hidden"></div>
+        </div>
+      </div>
+
+      <!-- 3. 代理与参数 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">3. 代理与运行参数</span>
+          <div class="tabs" id="proxy-tabs">
+            <button class="tab active" data-mode="none" onclick="setProxyMode('none')">直连</button>
+            <button class="tab" data-mode="single" onclick="setProxyMode('single')">单个代理</button>
+            <button class="tab" data-mode="pool" onclick="setProxyMode('pool')">代理池</button>
+          </div>
+        </div>
+
+        <div id="proxy-single-pane" class="hidden">
+          <label>代理地址</label>
+          <input id="proxy-single" type="text" placeholder="http://user:pass@host:port 或 socks5://host:port" />
+        </div>
+        <div id="proxy-pool-pane" class="hidden">
+          <label>代理池（每行一条）</label>
+          <textarea id="proxies-text" placeholder="http://user:pass@host:port"></textarea>
+        </div>
+
+        <div class="row mt-8" style="justify-content: space-between;">
+          <div class="row">
+            <button id="btn-test-proxy" class="btn btn-sm" onclick="testProxies()">检测代理连通性 (m.stripe.com)</button>
+            <button id="btn-keep-alive-proxies" class="btn btn-sm hidden" type="button" onclick="keepAliveProxies()">只保留可用代理</button>
+          </div>
+          <span class="muted" style="font-size:11.5px;">国内/机房 IP 易被 Cloudflare 403 拦截</span>
+        </div>
+        <div id="proxy-results" class="proxy-res hidden"></div>
+
+        <div class="grid-3 mt-10">
+          <div>
+            <label>地区 (--region)</label>
+            <input id="opt-region" type="text" value="US" />
+          </div>
+          <div>
+            <label>重试次数 (--retries)</label>
+            <input id="opt-retries" type="number" min="1" max="20" value="4" />
+          </div>
+          <div>
+            <label>促销码 (可选)</label>
+            <input id="opt-promo" type="text" placeholder="留空" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 执行控制 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">4. 执行操作（建议按 1 → 2 → 3 顺序）</span>
+        </div>
+        <div class="actions-bar">
+          <button class="btn btn-primary" data-run-btn onclick="runTask('check')">1. 仅验资格 (--check-only)</button>
+          <button class="btn btn-success" data-run-btn onclick="runTask('attach')">2. 跑到绑卡 (不提交)</button>
+          <button class="btn btn-danger full" data-run-btn onclick="confirmCommit()">3. 正式提交 (--commit，开通 $0 试用)</button>
+          <button id="btn-stop" class="btn full" onclick="stopTask()" disabled>停止当前任务</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右栏：实时日志与成功记录 -->
+    <section class="col">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">实时运行日志</span>
+          <div class="row">
+            <label class="row" style="margin:0; cursor:pointer;">
+              <input id="auto-scroll" type="checkbox" checked style="width:auto;" />
+              <span>自动滚屏</span>
+            </label>
+            <button class="btn btn-sm" onclick="clearConsole()">清屏</button>
+          </div>
+        </div>
+        <div id="console" class="console">等待启动任务...
+提示：你现在可以先填好或保存列表，等有号和卡时直接点左侧按钮运行。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">成功台账 (data/trial_success.txt)</span>
+          <div class="row">
+            <button class="btn btn-sm" onclick="refreshState()">刷新</button>
+            <button class="btn btn-sm btn-danger" onclick="clearSuccess()">归档清空</button>
+          </div>
+        </div>
+        <div id="success-list" class="success-list">
+          <div class="muted">暂无成功记录</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="commit-dialog">
+    <h3 style="margin:0 0 8px 0; font-size:15px;">确认正式提交 (--commit)？</h3>
+    <p class="muted" style="margin:0 0 14px 0; font-size:12.5px;">
+      将向 Grok 正式提交订阅请求（若购物车应付为 $0 则开通 7 天试用）。一卡仅限一次试用额度，确认参数与代理无误后再继续。
+    </p>
+    <div class="row" style="justify-content: flex-end;">
+      <button class="btn" onclick="document.getElementById('commit-dialog').close()">取消</button>
+      <button class="btn btn-danger" onclick="document.getElementById('commit-dialog').close(); runTask('commit')">确认提交</button>
+    </div>
+  </dialog>
+
+  <script>
+    let acctMode = 'single';
+    let cardMode = 'form';
+    let proxyMode = 'none';
+    let logOffset = 0;
+    let cardPreviewCache = [];
+    let cardTimer = null;
+
+    const TAX_FREE_PRESETS = {
+      OR: { country: 'US', state: 'OR', zip: '97209', city: 'Portland', line1: '1120 NW Couch St' },
+      DE: { country: 'US', state: 'DE', zip: '19801', city: 'Wilmington', line1: '1201 N Market St' },
+      MT: { country: 'US', state: 'MT', zip: '59101', city: 'Billings', line1: '2708 1st Ave N' },
+      NH: { country: 'US', state: 'NH', zip: '03101', city: 'Manchester', line1: '1000 Elm St' },
+      AK: { country: 'US', state: 'AK', zip: '99501', city: 'Anchorage', line1: '550 W 7th Ave' },
+    };
+
+    let lastProxyResults = [];
+
+    function setMaxTriesAll() {
+      const lines = document.getElementById('accounts-text').value
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(s => s && !s.startsWith('#'));
+      document.getElementById('batch-max').value = Math.max(1, lines.length);
+      document.getElementById('batch-start').value = 0;
+    }
+
+    function keepAliveProxies() {
+      const alive = lastProxyResults.filter(r => r.alive && r.raw).map(r => r.raw);
+      if (!alive.length) return;
+      document.getElementById('proxies-text').value = alive.join('\n');
+      document.getElementById('btn-keep-alive-proxies').classList.add('hidden');
+      appendSysLog(`已过滤代理池，仅保留 ${alive.length} 条可用代理。`);
+    }
+
+    function applyTaxFreePreset() {
+      const code = document.getElementById('tax-free-preset').value;
+      const p = TAX_FREE_PRESETS[code] || TAX_FREE_PRESETS.OR;
+      document.getElementById('cf-country').value = p.country;
+      document.getElementById('cf-state').value = p.state;
+      document.getElementById('cf-zip').value = p.zip;
+      document.getElementById('cf-city').value = p.city;
+      document.getElementById('cf-line1').value = p.line1;
+    }
+
+    function setAcctMode(m) {
+      acctMode = m;
+      document.querySelectorAll('#acct-tabs .tab').forEach(el => el.classList.toggle('active', el.dataset.mode === m));
+      document.getElementById('acct-single-pane').classList.toggle('hidden', m !== 'single');
+      document.getElementById('acct-batch-pane').classList.toggle('hidden', m !== 'batch');
+    }
+
+    function setCardMode(m) {
+      cardMode = m;
+      document.querySelectorAll('#card-tabs .tab').forEach(el => el.classList.toggle('active', el.dataset.mode === m));
+      document.getElementById('card-form-pane').classList.toggle('hidden', m !== 'form');
+      document.getElementById('card-pool-pane').classList.toggle('hidden', m !== 'pool');
+      if (m === 'pool') refreshCardPreview();
+    }
+
+    function setProxyMode(m) {
+      proxyMode = m;
+      document.querySelectorAll('#proxy-tabs .tab').forEach(el => el.classList.toggle('active', el.dataset.mode === m));
+      document.getElementById('proxy-single-pane').classList.toggle('hidden', m !== 'single');
+      document.getElementById('proxy-pool-pane').classList.toggle('hidden', m !== 'pool');
+    }
+
+    function toggleVis(id, btn) {
+      const inp = document.getElementById(id);
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? '隐藏' : '显示';
+    }
+
+    function debouncedPreviewCards() {
+      clearTimeout(cardTimer);
+      cardTimer = setTimeout(refreshCardPreview, 350);
+    }
+
+    async function refreshCardPreview() {
+      const text = document.getElementById('cards-text').value;
+      const res = await fetch('/api/preview-cards', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({cards_text: text})
+      }).then(r => r.json());
+      cardPreviewCache = res.items || [];
+      renderCardPreview();
+    }
+
+    function renderCardPreview() {
+      const box = document.getElementById('card-preview-list');
+      const curIdx = parseInt(document.getElementById('card-index').value || '0', 10);
+      if (!cardPreviewCache.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = cardPreviewCache.map(item => {
+        if (!item.valid) {
+          return `<div class="preview-item"><span class="muted">第${item.line}行: ${esc(item.raw_hint)}</span><span style="color:#f87171;">${esc(item.error)}</span></div>`;
+        }
+        const sel = item.index === curIdx ? 'selected' : '';
+        return `<div class="preview-item ${sel}" onclick="selectCardIdx(${item.index})">
+          <span class="mono">#${item.index} ${esc(item.card_masked)} (${esc(item.exp || '?')})</span>
+          <span class="muted">${esc(item.name || '')} ${esc(item.address || '')}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function selectCardIdx(idx) {
+      document.getElementById('card-index').value = idx;
+      renderCardPreview();
+    }
+
+    async function loadLists() {
+      const data = await fetch('/api/lists').then(r => r.json());
+      document.getElementById('accounts-text').value = data.accounts_text || '';
+      document.getElementById('cards-text').value = data.cards_text || '';
+      document.getElementById('proxies-text').value = data.proxies_text || '';
+      cardPreviewCache = data.cards_preview || [];
+      renderCardPreview();
+    }
+
+    async function saveLists() {
+      const res = await fetch('/api/save-lists', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          accounts_text: document.getElementById('accounts-text').value,
+          cards_text: document.getElementById('cards-text').value,
+          proxies_text: document.getElementById('proxies-text').value,
+        })
+      }).then(r => r.json());
+      if (res.ok) {
+        cardPreviewCache = res.cards_preview || [];
+        renderCardPreview();
+        updateCounts(res.counts);
+        appendSysLog('已保存账号、卡池与代理列表到 data/ 目录。');
+      }
+    }
+
+    async function testProxies() {
+      const btn = document.getElementById('btn-test-proxy');
+      const box = document.getElementById('proxy-results');
+      btn.disabled = true;
+      btn.textContent = '检测中...';
+      box.classList.remove('hidden');
+      box.innerHTML = '正在测试连通性...';
+
+      let proxies = [];
+      if (proxyMode === 'single') {
+        const p = document.getElementById('proxy-single').value.trim();
+        if (p) proxies = [p];
+      } else if (proxyMode === 'pool') {
+        proxies = document.getElementById('proxies-text').value.split(/\r?\n/);
+      }
+
+      try {
+        const res = await fetch('/api/test-proxy', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({proxies})
+        }).then(r => r.json());
+        if (!res.ok) {
+          box.innerHTML = `<span style="color:#f87171;">${esc(res.error || '检测失败')}</span>`;
+        } else {
+          lastProxyResults = res.results || [];
+          const hasDead = proxyMode === 'pool' && lastProxyResults.some(r => !r.alive) && lastProxyResults.some(r => r.alive && r.raw);
+          document.getElementById('btn-keep-alive-proxies').classList.toggle('hidden', !hasDead);
+          box.innerHTML = lastProxyResults.map(r => {
+            const st = r.alive ? `<span style="color:#34d399;">✓ 可用 (${r.ms || 0}ms)</span>` : `<span style="color:#f87171;">✗ 不通</span>`;
+            return `<div>${esc(r.proxy)} → ${st}</div>`;
+          }).join('');
+        }
+      } catch (e) {
+        box.innerHTML = `<span style="color:#f87171;">请求失败: ${esc(String(e))}</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '检测代理连通性 (m.stripe.com)';
+      }
+    }
+
+    function confirmCommit() {
+      document.getElementById('commit-dialog').showModal();
+    }
+
+    async function runTask(stage) {
+      const payload = {
+        mode: acctMode,
+        stage,
+        sso: document.getElementById('sso-input').value,
+        accounts_text: document.getElementById('accounts-text').value,
+        start: parseInt(document.getElementById('batch-start').value || '0', 10),
+        max_tries: parseInt(document.getElementById('batch-max').value || '10', 10),
+        card_mode: cardMode,
+        card_form: {
+          card: document.getElementById('cf-card').value,
+          exp: document.getElementById('cf-exp').value,
+          cvc: document.getElementById('cf-cvc').value,
+          name: document.getElementById('cf-name').value,
+          country: document.getElementById('cf-country').value,
+          state: document.getElementById('cf-state').value,
+          city: document.getElementById('cf-city').value,
+          zip: document.getElementById('cf-zip').value,
+          line1: document.getElementById('cf-line1').value,
+          no_address: document.getElementById('cf-no-addr').checked,
+        },
+        cards_text: document.getElementById('cards-text').value,
+        card_index: parseInt(document.getElementById('card-index').value || '0', 10),
+        proxy_mode: proxyMode,
+        proxy_single: document.getElementById('proxy-single').value,
+        proxies_text: document.getElementById('proxies-text').value,
+        region: document.getElementById('opt-region').value,
+        retries: parseInt(document.getElementById('opt-retries').value || '4', 10),
+        promo_code: document.getElementById('opt-promo').value,
+      };
+
+      const res = await fetch('/api/run', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      }).then(r => r.json());
+
+      if (!res.ok) {
+        appendSysLog('启动失败: ' + (res.error || '未知错误'), true);
+        return;
+      }
+      logOffset = 0;
+      document.getElementById('console').innerHTML = '';
+      await pollLogs();
+      await refreshState();
+    }
+
+    async function stopTask() {
+      const res = await fetch('/api/stop', {method: 'POST'}).then(r => r.json());
+      appendSysLog(res.message || res.error || '已请求停止');
+    }
+
+    async function clearSuccess() {
+      if (!confirm('将把当前 trial_success.txt 归档备份并清空显示，确认？')) return;
+      await fetch('/api/clear-success', {method: 'POST'});
+      refreshState();
+    }
+
+    function clearConsole() {
+      document.getElementById('console').innerHTML = '';
+    }
+
+    function appendSysLog(msg, isErr = false) {
+      const c = document.getElementById('console');
+      const div = document.createElement('div');
+      div.className = isErr ? 'log-err' : 'log-sys';
+      div.textContent = '[工作台] ' + msg;
+      c.appendChild(div);
+      if (document.getElementById('auto-scroll').checked) c.scrollTop = c.scrollHeight;
+    }
+
+    function formatLineClass(line) {
+      if (line.includes('✗') || line.includes('失败') || line.includes('被拒') || line.includes('拦截')) return 'log-err';
+      if (line.includes('✓') || line.includes('成功') || line.includes('完成')) return 'log-ok';
+      if (line.includes('⏸') || line.includes('! ') || line.includes('不确定')) return 'log-warn';
+      if (line.startsWith('>>>')) return 'log-sys';
+      return '';
+    }
+
+    async function pollLogs() {
+      try {
+        const res = await fetch('/api/logs?offset=' + logOffset).then(r => r.json());
+        if (res.lines && res.lines.length) {
+          const c = document.getElementById('console');
+          const frag = document.createDocumentFragment();
+          for (const line of res.lines) {
+            const div = document.createElement('div');
+            div.className = formatLineClass(line);
+            div.textContent = line;
+            frag.appendChild(div);
+          }
+          c.appendChild(frag);
+          if (document.getElementById('auto-scroll').checked) c.scrollTop = c.scrollHeight;
+        }
+        logOffset = res.next || logOffset;
+      } catch (_) {}
+    }
+
+    function updateCounts(counts) {
+      if (!counts) return;
+      document.getElementById('cnt-accts').textContent = counts.accounts ?? 0;
+      document.getElementById('cnt-cards').textContent = counts.cards ?? 0;
+      document.getElementById('cnt-proxies').textContent = counts.proxies ?? 0;
+    }
+
+    async function refreshState() {
+      try {
+        const data = await fetch('/api/state').then(r => r.json());
+        updateCounts(data.counts);
+        const t = data.task || {};
+        const badge = document.getElementById('status-badge');
+        const running = !!t.running;
+        document.querySelectorAll('[data-run-btn]').forEach(b => b.disabled = running);
+        document.getElementById('btn-stop').disabled = !running;
+
+        if (running) {
+          badge.className = 'badge run';
+          badge.textContent = `运行中 (${t.stage || ''})`;
+        } else if (t.exit_code === 0) {
+          badge.className = 'badge ok';
+          badge.textContent = '上次成功 (exit=0)';
+        } else if (t.exit_code !== null && t.exit_code !== undefined) {
+          badge.className = 'badge err';
+          badge.textContent = `上次退出 (exit=${t.exit_code})`;
+        } else {
+          badge.className = 'badge';
+          badge.textContent = '空闲';
+        }
+
+        const list = document.getElementById('success-list');
+        const recs = data.success_records || [];
+        if (!recs.length) {
+          list.innerHTML = '<div class="muted">暂无成功记录</div>';
+        } else {
+          list.innerHTML = recs.map((r, i) => {
+            const maskedSso = r.sso ? (r.sso.slice(0, 14) + '...' + r.sso.slice(-8)) : '-';
+            return `<div class="succ-item">
+              <div class="succ-top">
+                <strong>${esc(r.account || '单号模式')}</strong>
+                <span class="muted">${esc(r.time)}</span>
+              </div>
+              <div class="mono muted">卡: ${esc(r.card)} | SSO: ${esc(maskedSso)}
+                <button class="btn btn-sm" style="margin-left:6px;" onclick="copyText('${escAttr(r.sso)}')">复制 SSO</button>
+              </div>
+              ${r.details.length ? `<div class="mono mt-8" style="color:#34d399;">${r.details.map(esc).join('<br/>')}</div>` : ''}
+            </div>`;
+          }).join('');
+        }
+      } catch (_) {}
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => appendSysLog('已复制 SSO 到剪贴板'));
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function escAttr(s) {
+      return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    loadLists();
+    refreshState();
+    setInterval(() => { pollLogs(); refreshState(); }, 800);
+  </script>
+</body>
+</html>
